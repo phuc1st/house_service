@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
-import '../../data/models/service_detail.dart';
 import 'included_service_item.dart';
 
 class ContentCard extends StatelessWidget {
   const ContentCard({
     super.key,
-    required this.serviceDetail,
+    required this.staffProfile,
   });
 
-  final ServiceDetail serviceDetail;
+  final dynamic staffProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -42,12 +41,19 @@ class ContentCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  serviceDetail.description,
+                  staffProfile.professionalDescription.isNotEmpty
+                      ? staffProfile.professionalDescription
+                      : 'Chưa có mô tả dịch vụ',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w300,
-                    color: Colors.black87,
+                    color: staffProfile.professionalDescription.isNotEmpty
+                        ? Colors.black87
+                        : Colors.grey.shade500,
                     height: 1.36,
+                    fontStyle: staffProfile.professionalDescription.isEmpty
+                        ? FontStyle.italic
+                        : FontStyle.normal,
                     letterSpacing: -0.07,
                   ),
                 ),
@@ -71,10 +77,23 @@ class ContentCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                ...serviceDetail.includedServices.map((service) => Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: IncludedServiceItem(serviceName: service),
-                    )),
+                if (staffProfile.skills.isNotEmpty)
+                  ...staffProfile.skills.map((skill) => Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: IncludedServiceItem(serviceName: skill),
+                      ))
+                else
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      'Chưa có kỹ năng nào',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.grey.shade500,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),

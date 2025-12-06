@@ -146,36 +146,39 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          // Tabs
-          Row(
-            children: List.generate(
-              _tabs.length,
-              (index) => GestureDetector(
-                onTap: () {
-                  setState(() {
-                    _selectedTabIndex = index;
-                  });
-                },
-                child: Container(
-                  margin: const EdgeInsets.only(right: 16),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _selectedTabIndex == index
-                        ? const Color(0xFFB23D0A)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    _tabs[index],
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
+          // Tabs (cuộn ngang để tránh lỗi overflow)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: List.generate(
+                _tabs.length,
+                (index) => GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _selectedTabIndex = index;
+                    });
+                  },
+                  child: Container(
+                    margin: const EdgeInsets.only(right: 16),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
                       color: _selectedTabIndex == index
-                          ? Colors.white
-                          : Colors.black54,
+                          ? const Color(0xFFB23D0A)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      _tabs[index],
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: _selectedTabIndex == index
+                            ? Colors.white
+                            : Colors.black54,
+                      ),
                     ),
                   ),
                 ),

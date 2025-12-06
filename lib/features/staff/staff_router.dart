@@ -28,65 +28,70 @@ class StaffRouter {
 
   static GoRouter get router => _router;
 
+  static final List<RouteBase> routes = [
+    GoRoute(
+      path: dashboard,
+      name: 'staff-dashboard',
+      builder: (context, state) => const StaffDashboardScreen(),
+    ),
+    GoRoute(
+      path: job,
+      name: 'staff-job',
+      builder: (context, state) => const StaffJobScreen(),
+    ),
+    GoRoute(
+      path: jobDetail,
+      name: 'staff-job-detail',
+      builder: (context, state) {
+        final bookingId = state.uri.queryParameters['bookingId'];
+        return StaffJobDetailScreen(bookingId: bookingId);
+      },
+    ),
+    GoRoute(
+      path: income,
+      name: 'staff-income',
+      builder: (context, state) => const StaffIncomeScreen(),
+    ),
+    GoRoute(
+      path: payout,
+      name: 'staff-payout',
+      builder: (context, state) => const StaffPayoutScreen(),
+    ),
+    GoRoute(
+      path: account,
+      name: 'staff-account',
+      builder: (context, state) => const StaffAccountScreen(),
+    ),
+    GoRoute(
+      path: notifications,
+      name: 'staff-notifications',
+      builder: (context, state) => const NotificationsScreen(),
+    ),
+    GoRoute(
+      path: rewards,
+      name: 'staff-rewards',
+      builder: (context, state) => const RewardsScreen(),
+    ),
+    GoRoute(
+      path: serviceTypes,
+      name: 'staff-service-types',
+      builder: (context, state) => const ServiceTypesScreen(),
+    ),
+    GoRoute(
+      path: serviceSchedule,
+      name: 'staff-service-schedule',
+      builder: (context, state) => const ServiceScheduleScreen(),
+    ),
+    GoRoute(
+      path: staffProfile,
+      name: 'staff-profile',
+      builder: (context, state) => const StaffProfileScreen(),
+    ),
+  ];
+
   static final GoRouter _router = GoRouter(
     initialLocation: dashboard,
-    routes: [
-      GoRoute(
-        path: dashboard,
-        name: 'staff-dashboard',
-        builder: (context, state) => const StaffDashboardScreen(),
-      ),
-      GoRoute(
-        path: job,
-        name: 'staff-job',
-        builder: (context, state) => const StaffJobScreen(),
-      ),
-      GoRoute(
-        path: jobDetail,
-        name: 'staff-job-detail',
-        builder: (context, state) => const StaffJobDetailScreen(),
-      ),
-      GoRoute(
-        path: income,
-        name: 'staff-income',
-        builder: (context, state) => const StaffIncomeScreen(),
-      ),
-      GoRoute(
-        path: payout,
-        name: 'staff-payout',
-        builder: (context, state) => const StaffPayoutScreen(),
-      ),
-      GoRoute(
-        path: account,
-        name: 'staff-account',
-        builder: (context, state) => const StaffAccountScreen(),
-      ),
-      GoRoute(
-        path: notifications,
-        name: 'staff-notifications',
-        builder: (context, state) => const NotificationsScreen(),
-      ),
-      GoRoute(
-        path: rewards,
-        name: 'staff-rewards',
-        builder: (context, state) => const RewardsScreen(),
-      ),
-      GoRoute(
-        path: serviceTypes,
-        name: 'staff-service-types',
-        builder: (context, state) => const ServiceTypesScreen(),
-      ),
-      GoRoute(
-        path: serviceSchedule,
-        name: 'staff-service-schedule',
-        builder: (context, state) => const ServiceScheduleScreen(),
-      ),
-      GoRoute(
-        path: staffProfile,
-        name: 'staff-profile',
-        builder: (context, state) => const StaffProfileScreen(),
-      ),
-    ],
+    routes: routes,
     errorBuilder: (context, state) => Scaffold(
       body: Center(
         child: Text('Error: ${state.error}'),

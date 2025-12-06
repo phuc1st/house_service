@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:project/features/staff/staff_router.dart';
-import 'package:project/shared/routing/app_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:project/shared/theme/app_theme.dart';
 import 'package:project/shared/theme/theme_controller.dart';
+import 'package:project/shared/routing/root_router.dart';
 
 void main() {
-  runApp(const MyApp());
+  runApp(
+      ProviderScope(child: MyApp()));
 }
 
 class MyApp extends StatelessWidget {
@@ -20,7 +21,7 @@ class MyApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           title: 'Flutter Demo',
           theme: isDark ? AppTheme.dark : AppTheme.light,
-          routerConfig: AppRouter.router,
+          routerConfig: RootRouter.router,
         );
       },
     );

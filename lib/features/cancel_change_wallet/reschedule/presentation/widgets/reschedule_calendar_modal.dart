@@ -1,23 +1,34 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'reschedule_time_modal.dart';
+import '../../../../order_payment/booking_detail/presentation/providers/booking_provider.dart';
 
-class RescheduleCalendarModal extends StatefulWidget {
+class RescheduleCalendarModal extends ConsumerStatefulWidget {
   const RescheduleCalendarModal({
     super.key,
     required this.initialDate,
     required this.onDateSelected,
     this.onCancel,
+    this.bookingId,
+    this.currentStartTime,
+    this.currentDuration,
+    this.onBookingUpdated,
   });
 
   final DateTime initialDate;
   final ValueChanged<DateTime> onDateSelected;
   final VoidCallback? onCancel;
+  final String? bookingId;
+  final String? currentStartTime; // Format: HH:mm
+  final int? currentDuration; // in hours
+  final VoidCallback? onBookingUpdated; // Callback when booking is successfully updated
 
   @override
-  State<RescheduleCalendarModal> createState() => _RescheduleCalendarModalState();
+  ConsumerState<RescheduleCalendarModal> createState() => _RescheduleCalendarModalState();
 }
 
-class _RescheduleCalendarModalState extends State<RescheduleCalendarModal> {
+class _RescheduleCalendarModalState extends ConsumerState<RescheduleCalendarModal> {
   late DateTime _selectedDate;
   late DateTime _currentMonth;
 
@@ -26,6 +37,31 @@ class _RescheduleCalendarModalState extends State<RescheduleCalendarModal> {
     super.initState();
     _selectedDate = widget.initialDate;
     _currentMonth = DateTime(_selectedDate.year, _selectedDate.month, 1);
+  }
+
+  Future<void> _handleConfirmDate() async {
+    // If bookingId and current time/duration are provided, update booking immediately
+    if (widget.bookingId != null && 
+        widget.currentStartTime != null && 
+        widget.currentDuration != null) {
+      final updateNotifier = ref.read(updateBookingProvider.notifier);
+      
+      // Format date to yyyy-MM-dd
+      final formattedDate = DateFormat('yyyy-MM-dd').format(_selectedDate);
+      
+      // Update booking with new date, keeping current time and duration
+      // Success/error will be handled by ref.listen in build method
+      await updateNotifier.updateBooking(
+        bookingId: widget.bookingId!,
+        selectedDate: formattedDate,
+        startTime: widget.currentStartTime!,
+        duration: widget.currentDuration!,
+      );
+    } else {
+      // Normal flow: just call onDateSelected callback
+      widget.onDateSelected(_selectedDate);
+      Navigator.of(context).pop();
+    }
   }
 
   void _selectDate(DateTime date) {
@@ -97,13 +133,13 @@ class _RescheduleCalendarModalState extends State<RescheduleCalendarModal> {
       builder: (BuildContext context) {
         return RescheduleTimeModal(
           initialStartTime: const TimeOfDay(hour: 9, minute: 30),
-          initialEndTime: const TimeOfDay(hour: 11, minute: 30),
+          initialDuration: 2, // Default duration in hours
           selectedDate: _selectedDate,
-          onTimeConfirmed: (TimeOfDay startTime, TimeOfDay endTime) {
+          onTimeConfirmed: (TimeOfDay startTime, int duration) {
             // Handle time confirmation
             // TODO: Implement time update logic
             print('Start time: ${startTime.hour}:${startTime.minute}');
-            print('End time: ${endTime.hour}:${endTime.minute}');
+            print('Duration: $duration hours');
           },
         );
       },
@@ -112,6 +148,34 @@ class _RescheduleCalendarModalState extends State<RescheduleCalendarModal> {
 
   @override
   Widget build(BuildContext context) {
+    // Listen to update booking state changes if bookingId is provided
+    if (widget.bookingId != null) {
+      ref.listen<UpdateBookingState>(
+        updateBookingProvider,
+        (previous, next) {
+          if (next.error != null && !next.isLoading && mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Lỗi thay đổi lịch hẹn: ${next.error}'),
+                backgroundColor: Colors.red,
+              ),
+            );
+          } else if (next.data != null && !next.isLoading && previous?.data == null && mounted) {
+            // Success - only show message and close modal on first success
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Thay đổi lịch hẹn thành công!'),
+                backgroundColor: Colors.green,
+              ),
+            );
+            if (widget.onBookingUpdated != null) {
+              widget.onBookingUpdated!();
+            }
+            Navigator.of(context).pop();
+          }
+        },
+      );
+    }
     final days = _getDaysInMonth();
     final monthNames = [
       'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -316,26 +380,40 @@ class _RescheduleCalendarModalState extends State<RescheduleCalendarModal> {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: ElevatedButton(
-                    onPressed: () {
-                      widget.onDateSelected(_selectedDate);
-                      Navigator.of(context).pop();
+                  child: Consumer(
+                    builder: (context, ref, child) {
+                      final updateState = ref.watch(updateBookingProvider);
+                      final isLoading = updateState.isLoading;
+                      
+                      return ElevatedButton(
+                        onPressed: isLoading ? null : _handleConfirmDate,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFB23D0A),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          disabledBackgroundColor: Colors.grey,
+                        ),
+                        child: isLoading
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                ),
+                              )
+                            : const Text(
+                                'Xác nhận',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                ),
+                              ),
+                      );
                     },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFB23D0A),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: const Text(
-                      'Xác nhận',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
-                    ),
                   ),
                 ),
               ],

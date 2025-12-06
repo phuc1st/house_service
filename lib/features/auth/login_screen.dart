@@ -1,18 +1,76 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:project/features/order_payment/order_payment_router.dart';
+import 'package:project/features/staff/staff_router.dart';
 import 'package:project/shared/routing/app_router.dart';
 import 'package:project/shared/widgets/app_primary_button.dart';
+import 'presentation/providers/auth_provider.dart';
 
-class LoginScreen extends StatelessWidget {
+class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
   @override
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends ConsumerState<LoginScreen> {
+  late final TextEditingController phoneController;
+  late final TextEditingController passwordController;
+  late final ValueNotifier<bool> obscurePassword;
+
+  @override
+  void initState() {
+    super.initState();
+    phoneController = TextEditingController();
+    passwordController = TextEditingController();
+    obscurePassword = ValueNotifier<bool>(true);
+  }
+
+  @override
+  void dispose() {
+    phoneController.dispose();
+    passwordController.dispose();
+    obscurePassword.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final phoneController = TextEditingController();
-    final passwordController = TextEditingController();
-    final obscurePassword = ValueNotifier<bool>(true);
+    final loginState = ref.watch(loginUserProvider);
     final theme = Theme.of(context);
+
+    // Listen for login state changes
+    ref.listen<LoginState>(
+      loginUserProvider,
+      (previous, next) {
+        if (next.data != null && !next.isLoading) {
+          // Success - Navigate based on role
+          final role = next.data!.role;
+          
+          // Save user to currentUserProvider
+          ref.read(currentUserProvider.notifier).setUser(next.data!);
+          
+          if (role == 'CUSTOMER') {
+            context.go(OrderPaymentRouter.home);
+          } else if (role == 'STAFF') {
+            context.go(StaffRouter.dashboard);
+          } else {
+            // Unknown role
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Role không hợp lệ')),
+            );
+          }
+        }
+
+        if (next.error != null && !next.isLoading) {
+          // Error
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Đăng nhập thất bại: ${next.error}')),
+          );
+        }
+      },
+    );
 
     return Scaffold(
       body: Container(
@@ -51,16 +109,6 @@ class LoginScreen extends StatelessWidget {
                         fontSize: 32,
                         fontWeight: FontWeight.bold,
                         color: Color(0xFFB23D0A),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    // Subtitle
-                    Text(
-                      'Một cách dễ dàng để mọi người kết nối với nhau',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: theme.colorScheme.secondary,
-                        fontWeight: FontWeight.w400,
                       ),
                     ),
                     const SizedBox(height: 48),
@@ -151,10 +199,27 @@ class LoginScreen extends StatelessWidget {
                     const SizedBox(height: 32),
                     // Login button
                     AppPrimaryButton(
-                      label: 'Đăng Nhập',
-                      onPressed: () {
-                        context.go(OrderPaymentRouter.home);
-                      },
+                      label: loginState.isLoading ? 'Đang đăng nhập...' : 'Đăng Nhập',
+                      onPressed: loginState.isLoading
+                          ? null
+                          : () async {
+                              // Validate inputs
+                              if (phoneController.text.isEmpty ||
+                                  passwordController.text.isEmpty) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Vui lòng nhập số điện thoại và mật khẩu'),
+                                  ),
+                                );
+                                return;
+                              }
+
+                              // Call Login API
+                              await ref.read(loginUserProvider.notifier).submit(
+                                    phone: phoneController.text,
+                                    password: passwordController.text,
+                                  );
+                            },
                       padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
                     const SizedBox(height: 16),
@@ -165,10 +230,10 @@ class LoginScreen extends StatelessWidget {
                           // Handle forgot password
                         },
                         child: Text(
-                          'quên mật khẩu',
+                          'Quên mật khẩu',
                           style: TextStyle(
                             fontSize: 14,
-                            color:theme.colorScheme.secondary,
+                            color: Colors.black,
                             fontWeight: FontWeight.w400,
                           ),
                         ),

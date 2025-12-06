@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:project/features/order_payment/order_payment_router.dart';
+import 'package:project/shared/routing/app_router.dart';
 
 class ActivityScreen extends StatelessWidget {
   const ActivityScreen({super.key});
@@ -232,7 +233,7 @@ class ActivityScreen extends StatelessWidget {
                                   Expanded(
                                     child: OutlinedButton(
                                       onPressed: () {
-                                        context.go(OrderPaymentRouter.orderHistory);
+                                        context.go(AppRouter.messages);
                                       },
                                       style: OutlinedButton.styleFrom(
                                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

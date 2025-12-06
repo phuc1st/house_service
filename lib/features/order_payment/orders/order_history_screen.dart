@@ -76,13 +76,9 @@ class OrderHistoryScreen extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(item['service']!, style: TextStyle(color: Colors.grey.shade600)),
                       const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Text(item['price']!, style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFB23D0A))),
-                          const SizedBox(width: 12),
-                          Text(item['date']!, style: TextStyle(color: Colors.grey.shade500, fontSize: 12)),
-                        ],
-                      ),
+                      Text(item['price']!, style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFB23D0A))),
+                      const SizedBox(width: 8),
+                      Text(item['date']!, style: TextStyle(color: Colors.grey.shade500, fontSize: 12)),
                     ],
                   ),
                 ),

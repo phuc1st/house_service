@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../../data/models/booking_detail.dart';
 
 class PriceSummarySection extends StatelessWidget {
@@ -11,6 +12,8 @@ class PriceSummarySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final formatter = NumberFormat('#,###', 'vi');
+    
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -50,7 +53,7 @@ class PriceSummarySection extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Giá dịch vụ (${bookingDetail.duration} giờ x \$${bookingDetail.servicePricePerHour.toStringAsFixed(0)}/giờ)',
+                  'Giá dịch vụ (${bookingDetail.duration} giờ x ${formatter.format(bookingDetail.servicePricePerHour)}/giờ)',
                   style: TextStyle(
                     fontSize: 14,
                     color: Colors.black.withOpacity(0.7),
@@ -59,7 +62,7 @@ class PriceSummarySection extends StatelessWidget {
                 ),
               ),
               Text(
-                '\$${bookingDetail.totalServicePrice.toStringAsFixed(2)}',
+                '${formatter.format(bookingDetail.totalServicePrice)} VNĐ',
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
@@ -85,7 +88,7 @@ class PriceSummarySection extends StatelessWidget {
                 ),
               ),
               Text(
-                '\$${bookingDetail.serviceFee.toStringAsFixed(2)}',
+                '${formatter.format(bookingDetail.serviceFee)} VNĐ',
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
@@ -110,7 +113,7 @@ class PriceSummarySection extends StatelessWidget {
                 ),
               ),
               Text(
-                '\$${bookingDetail.totalPrice.toStringAsFixed(2)}',
+                '${formatter.format(bookingDetail.totalPrice)} VNĐ',
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,

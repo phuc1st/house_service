@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
-import '../../data/models/profile.dart';
 
 class IntroductionCard extends StatelessWidget {
   const IntroductionCard({
     super.key,
-    required this.profile,
+    required this.staffProfile,
   });
 
-  final Profile profile;
+  final dynamic staffProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -37,45 +36,23 @@ class IntroductionCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          // Images grid
-          if (profile.introductionImages.isNotEmpty)
-            SizedBox(
-              height: 120,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: profile.introductionImages.length,
-                itemBuilder: (context, index) {
-                  return Container(
-                    width: 120,
-                    height: 120,
-                    margin: EdgeInsets.only(
-                      right: index < profile.introductionImages.length - 1
-                          ? 12
-                          : 0,
-                    ),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                      color: Colors.grey.shade200,
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Image.asset(
-                        profile.introductionImages[index],
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) {
-                          return Container(
-                            color: Colors.grey.shade200,
-                            child: const Icon(
-                              Icons.image,
-                              size: 40,
-                              color: Colors.grey,
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  );
-                },
+          // Professional Description
+          if (staffProfile.professionalDescription.isNotEmpty)
+            Text(
+              staffProfile.professionalDescription,
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.grey.shade700,
+                height: 1.5,
+              ),
+            )
+          else
+            Text(
+              'Chưa có mô tả',
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.grey.shade500,
+                fontStyle: FontStyle.italic,
               ),
             ),
         ],

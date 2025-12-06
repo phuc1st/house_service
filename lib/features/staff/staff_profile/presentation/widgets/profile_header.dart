@@ -7,7 +7,7 @@ class ProfileHeader extends StatelessWidget {
     required this.profile,
   });
 
-  final StaffProfile profile;
+  final StaffProfileModel profile;
 
   @override
   Widget build(BuildContext context) {
@@ -27,20 +27,29 @@ class ProfileHeader extends StatelessWidget {
               ),
             ),
             child: ClipOval(
-              child: Image.asset(
-                profile.avatarImage,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    color: Colors.grey.shade200,
-                    child: const Icon(
-                      Icons.person,
-                      size: 40,
-                      color: Colors.grey,
+              child: profile.avatarUrl.isNotEmpty
+                  ? Image.network(
+                      profile.avatarUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          color: Colors.grey.shade200,
+                          child: const Icon(
+                            Icons.person,
+                            size: 40,
+                            color: Colors.grey,
+                          ),
+                        );
+                      },
+                    )
+                  : Container(
+                      color: Colors.grey.shade200,
+                      child: const Icon(
+                        Icons.person,
+                        size: 40,
+                        color: Colors.grey,
+                      ),
                     ),
-                  );
-                },
-              ),
             ),
           ),
           const SizedBox(width: 16),
@@ -74,6 +83,9 @@ class ProfileHeader extends StatelessWidget {
     );
   }
 }
+
+
+
 
 
 

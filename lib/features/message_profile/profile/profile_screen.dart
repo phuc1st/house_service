@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:project/shared/routing/app_router.dart';
 import 'edit_profile_screen.dart';
 import 'settings_screen.dart';
 import 'favorites_screen.dart';
+import '../house_profile/presentation/screens/my_house_list_screen.dart';
 import '../report_incident/report_incident_screen.dart';
 import '../service_packages/service_packages_screen.dart';
 import '../family_tips/family_tips_screen.dart';
 import '../loyalty/loyalty_screen.dart';
+import '../../order_payment/orders/my_orders_screen.dart';
 import 'package:project/shared/widgets/app_bottom_navigation_bar.dart';
 import 'package:project/shared/widgets/app_header.dart';
 import 'package:project/shared/widgets/app_primary_button.dart';
@@ -84,10 +88,14 @@ class ProfileScreen extends StatelessWidget {
                       _buildMenuItem(context, Icons.lightbulb_outline, 'Mẹo vặt'),
                       const Divider(height: 1),
                       _buildMenuItem(context, Icons.people, 'Hạng thành viên'),
+                      // const Divider(height: 1),
+                      // _buildMenuItem(context, Icons.payment, 'Phương thức thanh toán'),
+                      // const Divider(height: 1),
+                      // _buildMenuItem(context, Icons.help_outline, 'Trợ giúp'),
                       const Divider(height: 1),
-                      _buildMenuItem(context, Icons.payment, 'Phương thức thanh toán'),
+                      _buildMenuItem(context, Icons.home_work_outlined, 'Hồ sơ căn nhà'),
                       const Divider(height: 1),
-                      _buildMenuItem(context, Icons.help_outline, 'Trợ giúp'),
+                      _buildMenuItem(context, Icons.shopping_bag_outlined, 'Đơn hàng của tôi'),
                     ],
                   ),
                 ),
@@ -97,7 +105,8 @@ class ProfileScreen extends StatelessWidget {
                   label: 'Đăng xuất',
                   onPressed: () {
                     // TODO: implement logout
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đăng xuất')));
+                    // ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đăng xuất')));
+                    context.push(AppRouter.login);
                   },
                 ),
                 const SizedBox(height: 24),
@@ -144,6 +153,16 @@ class ProfileScreen extends StatelessWidget {
           Navigator.push(
             context,
             MaterialPageRoute(builder: (_) => const LoyaltyScreen()),
+          );
+        } else if (title == 'Hồ sơ căn nhà') {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const MyHouseListScreen()),
+          );
+        } else if (title == 'Đơn hàng của tôi') {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const MyOrdersScreen()),
           );
         } else {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(title)));

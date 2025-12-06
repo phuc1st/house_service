@@ -2,16 +2,34 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:project/shared/routing/app_router.dart';
 import 'package:project/shared/widgets/app_primary_button.dart';
+import 'data/models/registration_data.dart';
+import 'models/user_role.dart';
 
-class RegisterStep1Screen extends StatelessWidget {
+class RegisterStep1Screen extends StatefulWidget {
   const RegisterStep1Screen({super.key});
 
   @override
+  State<RegisterStep1Screen> createState() => _RegisterStep1ScreenState();
+}
+
+class _RegisterStep1ScreenState extends State<RegisterStep1Screen> {
+  final nameController = TextEditingController();
+  final emailController = TextEditingController();
+  final phoneController = TextEditingController();
+  final genderController = TextEditingController();
+  UserRole selectedRole = UserRole.CUSTOMER;
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    emailController.dispose();
+    phoneController.dispose();
+    genderController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final nameController = TextEditingController();
-    final emailController = TextEditingController();
-    final phoneController = TextEditingController();
-    final genderController = TextEditingController();
 
     return Scaffold(
       body: Container(
@@ -178,13 +196,74 @@ class RegisterStep1Screen extends StatelessWidget {
                               _showGenderPicker(context, genderController);
                             },
                           ),
+                          const SizedBox(height: 16),
+                          
+                          // Role Selection
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade100,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Đăng ký với tư cách:',
+                                  style: TextStyle(
+                                    color: Color(0xFFB23D0A),
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: _buildRoleOption(UserRole.CUSTOMER),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: _buildRoleOption(UserRole.STAFF),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
                           const SizedBox(height: 32),
                           // Continue button
                           SizedBox(
                             width: double.infinity,
                             child: ElevatedButton(
                               onPressed: () {
-                                context.push(AppRouter.registerStep2);
+                                // Validate inputs
+                                if (nameController.text.isEmpty ||
+                                    emailController.text.isEmpty ||
+                                    phoneController.text.isEmpty) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('Vui lòng điền đầy đủ thông tin'),
+                                    ),
+                                  );
+                                  return;
+                                }
+
+                                // Pass data to step 2
+                                final registrationData = RegistrationData(
+                                  name: nameController.text,
+                                  email: emailController.text,
+                                  phone: phoneController.text,
+                                  gender: genderController.text.isEmpty
+                                      ? null
+                                      : genderController.text,
+                                  role: selectedRole.name,
+                                );
+
+                                context.push(
+                                  AppRouter.registerStep2,
+                                  extra: registrationData,
+                                );
                               },
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFFFFE4D1),
@@ -216,6 +295,50 @@ class RegisterStep1Screen extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRoleOption(UserRole role) {
+    final isSelected = selectedRole == role;
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          selectedRole = role;
+        });
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFFB23D0A) : Colors.white,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: isSelected ? const Color(0xFFB23D0A) : Colors.grey.shade300,
+            width: 2,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              role == UserRole.CUSTOMER ? Icons.person : Icons.work,
+              color: isSelected ? Colors.white : const Color(0xFFB23D0A),
+              size: 20,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                role.displayName,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: isSelected ? Colors.white : const Color(0xFFB23D0A),
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

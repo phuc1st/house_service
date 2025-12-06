@@ -1,20 +1,25 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:project/features/order_payment/order_payment_router.dart';
 import 'package:project/shared/routing/app_router.dart';
 import 'package:project/shared/widgets/app_bottom_navigation_bar.dart';
+import '../booking_detail/presentation/providers/booking_provider.dart';
 
-class OrderConfirmationScreen extends StatefulWidget {
-  const OrderConfirmationScreen({Key? key}) : super(key: key);
+class OrderConfirmationScreen extends ConsumerStatefulWidget {
+  final String? bookingId;
+
+  const OrderConfirmationScreen({Key? key, this.bookingId}) : super(key: key);
 
   @override
-  _OrderConfirmationScreenState createState() =>
+  ConsumerState<OrderConfirmationScreen> createState() =>
       _OrderConfirmationScreenState();
 }
 
-class _OrderConfirmationScreenState extends State<OrderConfirmationScreen> {
-  int _selectedIndex = 1; // Giả sử 'Activity' đang được chọn
+class _OrderConfirmationScreenState
+    extends ConsumerState<OrderConfirmationScreen> {
+  int _selectedIndex = 1;
 
   void _onItemTapped(int index) {
     setState(() {
@@ -34,67 +39,123 @@ class _OrderConfirmationScreenState extends State<OrderConfirmationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: kBackgroundColor,
-      // Thanh tiêu đề (App Bar)
-      appBar: AppBar(
+    if (widget.bookingId == null) {
+      return Scaffold(
         backgroundColor: kBackgroundColor,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: kPrimaryTextColor),
-          onPressed: () {
-            context.pop();
-          },
+        appBar: AppBar(
+          backgroundColor: kBackgroundColor,
+          elevation: 0,
+          title: const Text('Xác nhận đơn hàng'),
         ),
-        title: const Text(
-          'Xác nhận đơn hàng',
-          style: TextStyle(
-            color: kPrimaryTextColor,
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
-          ),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.more_vert, color: kPrimaryTextColor),
-            onPressed: () {
-              // Xử lý khi nhấn nút menu
-            },
-          ),
-        ],
-      ),
-      // Thanh điều hướng dưới cùng (Bottom Navigation)
-      bottomNavigationBar: AppBottomNavigationBar(
-        currentIndex: _selectedIndex,
-        onTap: _onItemTapped,
-      ),
-      body: Column(
-        children: [
-          // Nội dung cuộn được
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                children: [
-                  _buildServiceCard(),
-                  const SizedBox(height: 16),
-                  _buildVoucherCard(),
-                  const SizedBox(height: 16),
-                  _buildPaymentDetailsCard(),
-                  const SizedBox(height: 16), // Thêm khoảng đệm ở cuối
-                ],
-              ),
+        body: const Center(child: Text('Không tìm thấy thông tin đơn hàng')),
+      );
+    }
+
+    final bookingAsync = ref.watch(bookingByIdProvider(widget.bookingId!));
+
+    return bookingAsync.when(
+      loading: () => Scaffold(
+        backgroundColor: kBackgroundColor,
+        appBar: AppBar(
+          backgroundColor: kBackgroundColor,
+          elevation: 0,
+          title: const Text(
+            'Xác nhận đơn hàng',
+            style: TextStyle(
+              color: kPrimaryTextColor,
+              fontWeight: FontWeight.bold,
+              fontSize: 18,
             ),
           ),
-          // Nút Tiếp tục thanh toán
-          _buildContinueButton(),
-        ],
+        ),
+        body: const Center(child: CircularProgressIndicator()),
       ),
+      error: (error, stack) => Scaffold(
+        backgroundColor: kBackgroundColor,
+        appBar: AppBar(
+          backgroundColor: kBackgroundColor,
+          elevation: 0,
+          title: const Text('Xác nhận đơn hàng'),
+        ),
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text('Lỗi: ${error.toString()}'),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () =>
+                    ref.refresh(bookingByIdProvider(widget.bookingId!)),
+                child: const Text('Thử lại'),
+              ),
+            ],
+          ),
+        ),
+      ),
+      data: (booking) {
+        return Scaffold(
+          backgroundColor: kBackgroundColor,
+          appBar: AppBar(
+            backgroundColor: kBackgroundColor,
+            elevation: 0,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back, color: kPrimaryTextColor),
+              onPressed: () {
+                context.pop();
+              },
+            ),
+            title: const Text(
+              'Xác nhận đơn hàng',
+              style: TextStyle(
+                color: kPrimaryTextColor,
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
+              ),
+            ),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.more_vert, color: kPrimaryTextColor),
+                onPressed: () {},
+              ),
+            ],
+          ),
+          bottomNavigationBar: AppBottomNavigationBar(
+            currentIndex: _selectedIndex,
+            onTap: _onItemTapped,
+          ),
+          body: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    children: [
+                      _buildServiceCard(booking),
+                      const SizedBox(height: 16),
+                      _buildVoucherCard(),
+                      const SizedBox(height: 16),
+                      _buildPaymentDetailsCard(booking),
+                      const SizedBox(height: 16),
+                    ],
+                  ),
+                ),
+              ),
+              _buildContinueButton(),
+            ],
+          ),
+        );
+      },
     );
   }
 
   // Thẻ Dịch vụ
-  Widget _buildServiceCard() {
+  Widget _buildServiceCard(dynamic booking) {
+    // Parse date and time
+    final date = DateFormat('yyyy-MM-dd').parse(booking.selectedDate);
+    final time = booking.startTime;
+    final endTime = _calculateEndTime(time, booking.duration);
+    final dateStr = DateFormat('E, dd MMM').format(date);
+
     return Card(
       elevation: 4,
       shadowColor: Colors.grey.withOpacity(0.2),
@@ -106,20 +167,18 @@ class _OrderConfirmationScreenState extends State<OrderConfirmationScreen> {
         padding: const EdgeInsets.all(16.0),
         child: Row(
           children: [
-            // Icon dịch vụ (dùng placeholder)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8.0),
-              child: Image.network(
-                'https://placehold.co/60x60/FFFBF2/C65D25?text=Icon', // Placeholder
-                width: 60,
-                height: 60,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  width: 60,
-                  height: 60,
-                  color: Colors.grey[200],
-                  child: const Icon(Icons.image, color: Colors.grey),
-                ),
+            // Icon dịch vụ
+            Container(
+              width: 60,
+              height: 60,
+              decoration: BoxDecoration(
+                color: kButtonColor.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8.0),
+              ),
+              child: const Icon(
+                Icons.cleaning_services,
+                color: kButtonColor,
+                size: 30,
               ),
             ),
             const SizedBox(width: 16),
@@ -127,30 +186,40 @@ class _OrderConfirmationScreenState extends State<OrderConfirmationScreen> {
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
+                children: [
                   Text(
-                    'Dọn dẹp nhà cửa',
-                    style: TextStyle(
+                    booking.serviceName,
+                    style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
                       color: kPrimaryTextColor,
                     ),
                   ),
-                  SizedBox(height: 4),
+                  const SizedBox(height: 4),
                   Text(
-                    '10:00 - 12:00 T7 25 Th10',
-                    style: TextStyle(
+                    '$time - $endTime $dateStr',
+                    style: const TextStyle(
                       fontSize: 14,
                       color: kSecondaryTextColor,
                     ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    booking.address,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: kSecondaryTextColor,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
             ),
             // Giá dịch vụ
-            const Text(
-              '200.000 Đ',
-              style: TextStyle(
+            Text(
+              '${NumberFormat('#,###', 'vi').format(booking.totalServicePrice)} VNĐ',
+              style: const TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 16,
                 color: kPriceColor,
@@ -160,6 +229,14 @@ class _OrderConfirmationScreenState extends State<OrderConfirmationScreen> {
         ),
       ),
     );
+  }
+
+  String _calculateEndTime(String startTime, int duration) {
+    final parts = startTime.split(':');
+    final hour = int.parse(parts[0]);
+    final minute = int.parse(parts[1]);
+    final endHour = hour + duration;
+    return '${endHour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
   }
 
   // Thẻ Mã giảm giá & Voucher
@@ -272,7 +349,10 @@ class _OrderConfirmationScreenState extends State<OrderConfirmationScreen> {
   }
 
   // Thẻ Chi tiết thanh toán
-  Widget _buildPaymentDetailsCard() {
+  Widget _buildPaymentDetailsCard(dynamic booking) {
+    final formatter = NumberFormat('#,###', 'vi');
+    final discount = 20000.0; // Mock discount - có thể fetch từ API sau
+
     return Card(
       elevation: 4,
       shadowColor: Colors.grey.withOpacity(0.2),
@@ -294,13 +374,19 @@ class _OrderConfirmationScreenState extends State<OrderConfirmationScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            _buildPaymentDetailRow('Phí dịch vụ (2 giờ)', '200.000 VNĐ'),
+            _buildPaymentDetailRow(
+              'Phí dịch vụ (${booking.duration} giờ)',
+              '${formatter.format(booking.totalServicePrice)} VNĐ',
+            ),
             const SizedBox(height: 8),
-            _buildPaymentDetailRow('Phí dịch vụ', '20.000 VNĐ'),
+            _buildPaymentDetailRow(
+              'Phí dịch vụ (${booking.serviceFeePercent}%)',
+              '${formatter.format(booking.serviceFee)} VNĐ',
+            ),
             const SizedBox(height: 8),
             _buildPaymentDetailRow(
               'Giảm giá (PU10)',
-              '-20.000 VNĐ',
+              '-${formatter.format(discount)} VNĐ',
               valueColor: kDiscountColor,
               labelColor: kDiscountColor,
             ),
@@ -312,8 +398,8 @@ class _OrderConfirmationScreenState extends State<OrderConfirmationScreen> {
             // Tổng cộng
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: const [
-                Text(
+              children: [
+                const Text(
                   'Tổng cộng',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
@@ -322,8 +408,8 @@ class _OrderConfirmationScreenState extends State<OrderConfirmationScreen> {
                   ),
                 ),
                 Text(
-                  '200.000 VNĐ',
-                  style: TextStyle(
+                  '${formatter.format(booking.totalPrice - discount)} VNĐ',
+                  style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 18,
                     color: kPrimaryTextColor,
@@ -369,11 +455,11 @@ class _OrderConfirmationScreenState extends State<OrderConfirmationScreen> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       color: kBackgroundColor, // Nền cùng màu với body
-      child: ElevatedButton(
-        onPressed: () {
-          // Xử lý tiếp tục thanh toán -> Chuyển sang màn hình chọn thanh toán
-          context.push(OrderPaymentRouter.paymentMethod);
-        },
+        child: ElevatedButton(
+          onPressed: () {
+            // Xử lý tiếp tục thanh toán -> Chuyển sang màn hình chọn thanh toán
+            context.push('${OrderPaymentRouter.paymentMethod}?bookingId=${widget.bookingId}');
+          },
         style: ElevatedButton.styleFrom(
           backgroundColor: kButtonColor,
           padding: const EdgeInsets.symmetric(vertical: 16),

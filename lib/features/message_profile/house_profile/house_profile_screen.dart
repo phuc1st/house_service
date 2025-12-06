@@ -1,40 +1,60 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:project/shared/widgets/app_bottom_navigation_bar.dart';
 import 'package:project/shared/widgets/app_gradient_background.dart';
 import 'package:project/shared/widgets/app_header.dart';
 import 'package:project/shared/widgets/app_primary_button.dart';
 
-class HouseProfileScreen extends StatefulWidget {
-  const HouseProfileScreen({super.key});
+import '../../auth/presentation/providers/auth_provider.dart';
+import 'data/models/house_profile_model.dart';
+import 'presentation/providers/house_profile_provider.dart';
+
+class HouseProfileScreen extends ConsumerStatefulWidget {
+  final HouseProfileModel? house;
+
+  const HouseProfileScreen({super.key, this.house});
 
   @override
-  State<HouseProfileScreen> createState() => _HouseProfileScreenState();
+  ConsumerState<HouseProfileScreen> createState() =>
+      _HouseProfileScreenState();
 }
 
-class _HouseProfileScreenState extends State<HouseProfileScreen> {
-  final TextEditingController _addressController =
-      TextEditingController(text: '234 Tom and Jerry');
+class _HouseProfileScreenState extends ConsumerState<HouseProfileScreen> {
+  final TextEditingController _addressController = TextEditingController();
   final TextEditingController _areaController = TextEditingController();
-  final TextEditingController _notesController = TextEditingController(
-    text: 'Nhà có mèo (tên là Mimi, rất thân thiện). Cẩn thận với cây đàn piano ở phòng khách.',
-  );
+  final TextEditingController _notesController = TextEditingController();
   String _houseType = 'Chung cư';
 
-  final List<Map<String, String>> _rooms = [
-    {
-      'name': 'Phòng khách',
-      'priority': 'Ưu tiên: Lau sàn gỗ, hút bụi Sofa',
-    },
-    {
-      'name': 'Bếp',
-      'priority': 'Ưu tiên: Lau tủ bếp, trong lò vi sóng',
-    },
-    {
-      'name': 'Phòng Master',
-      'priority': 'Không có ghi chú',
-    },
-  ];
+  final List<Map<String, String>> _rooms = [];
+  String? _profileId;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
+
+  void _loadProfile() {
+    // If house is provided (Edit mode), populate the form
+    if (widget.house != null) {
+      final house = widget.house!;
+      _profileId = house.id;
+      _addressController.text = house.address;
+      _houseType = house.houseType;
+      _areaController.text = house.area ?? '';
+      _notesController.text = house.specialNotes ?? '';
+      _rooms.clear();
+      _rooms.addAll(
+        house.rooms.map((room) => {
+              'id': room.id,
+              'name': room.name,
+              'priority': room.priorityNotes ?? 'Không có ghi chú',
+            }),
+      );
+    }
+    // Otherwise, Create mode (form empty)
+  }
 
   @override
   void dispose() {
@@ -44,25 +64,114 @@ class _HouseProfileScreenState extends State<HouseProfileScreen> {
     super.dispose();
   }
 
+  Future<void> _saveProfile() async {
+    if (_addressController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Vui lòng nhập địa chỉ')),
+      );
+      return;
+    }
+
+    final notifier = ref.read(houseProfileProvider.notifier);
+    
+    // Get userId from currentUser or from existing house
+    final currentUser = ref.read(currentUserProvider);
+    final userId = currentUser?.id ?? widget.house?.userId ?? '';
+    
+    if (userId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Vui lòng đăng nhập')),
+      );
+      return;
+    }
+
+    final rooms = _rooms
+        .map((room) => RoomRequestModel(
+              name: room['name']!,
+              priorityNotes: room['priority'] == 'Không có ghi chú'
+                  ? null
+                  : room['priority'],
+            ))
+        .toList();
+
+    if (_profileId == null) {
+      // Create mode
+      await notifier.createHouseProfile(
+        userId: userId,
+        address: _addressController.text,
+        houseType: _houseType,
+        area: _areaController.text.isEmpty ? null : _areaController.text,
+        specialNotes:
+            _notesController.text.isEmpty ? null : _notesController.text,
+        rooms: rooms,
+      );
+    } else {
+      // Update mode
+      await notifier.updateHouseProfile(
+        id: _profileId!,
+        userId: userId,
+        address: _addressController.text,
+        houseType: _houseType,
+        area: _areaController.text.isEmpty ? null : _areaController.text,
+        specialNotes:
+            _notesController.text.isEmpty ? null : _notesController.text,
+        rooms: rooms,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final profileState = ref.watch(houseProfileProvider);
+
+    // Listen for save result
+    ref.listen<HouseProfileState>(
+      houseProfileProvider,
+      (previous, next) {
+        if (next.data != null && !next.isLoading) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                _profileId == null
+                    ? 'Thêm hồ sơ thành công!'
+                    : 'Cập nhật hồ sơ thành công!',
+              ),
+            ),
+          );
+          // Pop with result = true to refresh list
+          Navigator.of(context).pop(true);
+        }
+
+        if (next.error != null && !next.isLoading) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Lỗi: ${next.error}')),
+          );
+        }
+      },
+    );
+
+
     return AppGradientBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppHeader(
           title: 'Hồ Sơ Nhà Của Tôi',
           trailing: TextButton(
-            onPressed: () {
-              // Handle save
-            },
-            child: const Text(
-              'Lưu',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFFB23D0A),
-              ),
-            ),
+            onPressed: profileState.isLoading ? null : _saveProfile,
+            child: profileState.isLoading
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text(
+                    'Lưu',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFFB23D0A),
+                    ),
+                  ),
           ),
         ),
         body: SingleChildScrollView(

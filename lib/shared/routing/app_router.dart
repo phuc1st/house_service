@@ -38,79 +38,82 @@ class AppRouter {
 
   static GoRouter get router => _router;
 
+  static final List<RouteBase> routes = [
+    GoRoute(
+      path: welcome,
+      name: 'welcome',
+      builder: (context, state) => const WelcomeScreen(),
+    ),
+    GoRoute(
+      path: login,
+      name: 'login',
+      builder: (context, state) => const LoginScreen(),
+    ),
+    GoRoute(
+      path: registerStep1,
+      name: 'register-step1',
+      builder: (context, state) => const RegisterStep1Screen(),
+    ),
+    GoRoute(
+      path: registerStep2,
+      name: 'register-step2',
+      builder: (context, state) {
+        final registrationData = state.extra;
+        return RegisterStep2Screen(registrationData: registrationData);
+      },
+    ),
+    GoRoute(
+      path: verifyOtp,
+      name: 'verify-otp',
+      builder: (context, state) => const VerifyOtpScreen(),
+    ),
+    GoRoute(
+      path: reportIncident,
+      name: 'report-incident',
+      builder: (context, state) => const ReportIncidentScreen(),
+    ),
+    GoRoute(
+      path: familyTips,
+      name: 'family-tips',
+      builder: (context, state) => const FamilyTipsScreen(),
+    ),
+    GoRoute(
+      path: loyalty,
+      name: 'loyalty',
+      builder: (context, state) => const LoyaltyScreen(),
+    ),
+    GoRoute(
+      path: houseProfile,
+      name: 'house-profile',
+      builder: (context, state) => const HouseProfileScreen(),
+    ),
+    GoRoute(
+      path: messageProfile,
+      name: 'message-profile',
+      builder: (context, state) => const ProfileScreen(),
+    ),
+    GoRoute(
+      path: messages,
+      name: 'messages',
+      builder: (context, state) => const MessagesListScreen(),
+    ),
+    GoRoute(
+      path: servicePackages,
+      name: 'service-packages',
+      builder: (context, state) => const ServicePackagesScreen(),
+    ),
+    GoRoute(
+      path: waitActivity,
+      name: 'wait-activity',
+      builder: (context, state) => const WaitingActivityScreen(),
+    ),
+    ...OrderPaymentRouter.routes,
+    ...WalletRouter.routes,
+  ];
+
   static final GoRouter _router = GoRouter(
     initialLocation: welcome,
-    routes: [
-      GoRoute(
-        path: welcome,
-        name: 'welcome',
-        builder: (context, state) => const WelcomeScreen(),
-      ),
-      GoRoute(
-        path: login,
-        name: 'login',
-        builder: (context, state) => const LoginScreen(),
-      ),
-      GoRoute(
-        path: registerStep1,
-        name: 'register-step1',
-        builder: (context, state) => const RegisterStep1Screen(),
-      ),
-      GoRoute(
-        path: registerStep2,
-        name: 'register-step2',
-        builder: (context, state) => const RegisterStep2Screen(),
-      ),
-      GoRoute(
-        path: verifyOtp,
-        name: 'verify-otp',
-        builder: (context, state) => const VerifyOtpScreen(),
-      ),
-      GoRoute(
-        path: reportIncident,
-        name: 'report-incident',
-        builder: (context, state) => const ReportIncidentScreen(),
-      ),
-      GoRoute(
-        path: familyTips,
-        name: 'family-tips',
-        builder: (context, state) => const FamilyTipsScreen(),
-      ),
-      GoRoute(
-        path: loyalty,
-        name: 'loyalty',
-        builder: (context, state) => const LoyaltyScreen(),
-      ),
-      GoRoute(
-        path: houseProfile,
-        name: 'house-profile',
-        builder: (context, state) => const HouseProfileScreen(),
-      ),
-      GoRoute(
-        path: messageProfile,
-        name: 'message-profile',
-        builder: (context, state) => const ProfileScreen(),
-      ),
-      GoRoute(
-        path: messages,
-        name: 'messages',
-        builder: (context, state) => const MessagesListScreen(),
-      ),
-      GoRoute(
-        path: servicePackages,
-        name: 'service-packages',
-        builder: (context, state) => const ServicePackagesScreen(),
-      ),
-      GoRoute(
-        path: waitActivity,
-        name: 'wait-activity',
-        builder: (context, state) => const WaitingActivityScreen(),
-      ),
-      // Order Payment routes
-      ...OrderPaymentRouter.routes,
-      // Wallet routes
-      ...WalletRouter.routes,
-    ],
+    routes: routes,
     errorBuilder: (context, state) => Scaffold(
       body: Center(
         child: Text('Error: ${state.error}'),

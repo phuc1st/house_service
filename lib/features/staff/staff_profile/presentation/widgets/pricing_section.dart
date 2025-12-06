@@ -7,7 +7,7 @@ class PricingSection extends StatelessWidget {
     required this.profile,
   });
 
-  final StaffProfile profile;
+  final StaffProfileModel profile;
 
   @override
   Widget build(BuildContext context) {
@@ -103,6 +103,9 @@ class PricingSection extends StatelessWidget {
     );
   }
 }
+
+
+
 
 
 

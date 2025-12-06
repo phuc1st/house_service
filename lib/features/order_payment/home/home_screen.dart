@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:project/shared/routing/app_router.dart';
 import 'package:project/features/order_payment/order_payment_router.dart';
 import 'package:project/shared/widgets/app_bottom_navigation_bar.dart';
 import 'package:project/shared/widgets/app_primary_button.dart';
+import 'package:project/features/staff/staff_profile/presentation/providers/staff_profile_provider.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       backgroundColor: const Color(0xFFFFE4D1),
       body: SafeArea(
@@ -29,11 +31,17 @@ class HomeScreen extends StatelessWidget {
                     // Recommended Providers Section
                     _buildRecommendedProviders(),
                     const SizedBox(height: 24),
-                    // Promotional Banners Section
-                    _buildPromotionalBanners(),
+                    // Promotional Banner Section
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 0),
+                      child: Image.asset(
+                        'images/home/banner.png',
+                        fit: BoxFit.cover,
+                      ),
+                    ),
                     const SizedBox(height: 24),
                     // Customer Reviews Section
-                    _buildCustomerReviews(),
+                    _buildCustomerReviews(context),
                     const SizedBox(height: 24),
                   ],
                 ),
@@ -278,7 +286,6 @@ class HomeScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Title Row
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
@@ -309,42 +316,62 @@ class HomeScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        // Providers List
-        SizedBox(
-          height: 280,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: 2,
-            itemBuilder: (context, index) {
-              return _buildProviderCard(index);
-            },
-          ),
+        // Providers List with Real Data
+        Consumer(
+          builder: (context, ref, child) {
+            final staffProfilesAsync = ref.watch(allStaffProfilesProvider);
+
+            return SizedBox(
+              height: 280,
+              child: staffProfilesAsync.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (error, stack) => Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Không thể tải danh sách nhân viên',
+                          style: TextStyle(color: Colors.grey.shade600),
+                        ),
+                        const SizedBox(height: 8),
+                        TextButton(
+                          onPressed: () => ref.refresh(allStaffProfilesProvider),
+                          child: const Text('Thử lại'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                data: (staffProfiles) {
+                  if (staffProfiles.isEmpty) {
+                    return Center(
+                      child: Text(
+                        'Chưa có nhân viên nào',
+                        style: TextStyle(color: Colors.grey.shade600),
+                      ),
+                    );
+                  }
+
+                  return ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: staffProfiles.length,
+                    itemBuilder: (context, index) {
+                      return _buildProviderCard(staffProfiles[index], context);
+                    },
+                  );
+                },
+              ),
+            );
+          },
         ),
       ],
     );
   }
 
-  Widget _buildProviderCard(int index) {
-    final providers = [
-      {
-        'name': 'Nguyễn Thị Tâm',
-        'service': 'Dọn dẹp nhà cửa',
-        'rating': 4.8,
-        'jobs': 42,
-        'price': '200K/Giờ',
-      },
-      {
-        'name': 'Nguyễn Thị Linh',
-        'service': 'Đầu bếp gia đình',
-        'rating': 4.8,
-        'jobs': 42,
-        'price': '200K/Giờ',
-      },
-    ];
-
-    final provider = providers[index];
-
+  Widget _buildProviderCard(dynamic staffProfile, BuildContext context) {
     return Container(
       width: 200,
       margin: const EdgeInsets.only(right: 12),
@@ -365,27 +392,41 @@ class HomeScreen extends StatelessWidget {
           children: [
             // Avatar
             ClipOval(
-              child: Image.asset(
-                index == 0 ? 'images/home/avatar.png' : 'images/home/avatar-2.png',
-                width: 80,
-                height: 80,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    width: 80,
-                    height: 80,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      shape: BoxShape.circle,
+              child: staffProfile.avatarUrl.isNotEmpty
+                  ? Image.network(
+                      staffProfile.avatarUrl,
+                      width: 80,
+                      height: 80,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          width: 80,
+                          height: 80,
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade300,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.person,
+                            size: 40,
+                            color: Colors.grey,
+                          ),
+                        );
+                      },
+                    )
+                  : Container(
+                      width: 80,
+                      height: 80,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade300,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.person,
+                        size: 40,
+                        color: Colors.grey,
+                      ),
                     ),
-                    child: const Icon(
-                      Icons.person,
-                      size: 40,
-                      color: Colors.grey,
-                    ),
-                  );
-                },
-              ),
             ),
             const SizedBox(height: 8),
             // Availability Badge
@@ -407,12 +448,14 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 8),
             // Name
             Text(
-              provider['name'] as String,
+              staffProfile.name,
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
                 color: Colors.black87,
               ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 4),
             // Rating
@@ -426,7 +469,7 @@ class HomeScreen extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  '${provider['rating']}/5 (${provider['jobs']} việc)',
+                  '${staffProfile.averageRating.toStringAsFixed(1)}/5 (${staffProfile.completedOrders} việc)',
                   style: TextStyle(
                     fontSize: 12,
                     color: Colors.grey.shade600,
@@ -437,16 +480,21 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 4),
             // Service
             Text(
-              provider['service'] as String,
+              staffProfile.occupation.isNotEmpty
+                  ? staffProfile.occupation
+                  : 'Nhân viên',
               style: TextStyle(
                 fontSize: 12,
                 color: Colors.grey.shade600,
               ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
             ),
             const Spacer(),
             // Price
             Text(
-              provider['price'] as String,
+              staffProfile.basicPricePerHour +" VNĐ/giờ",
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
@@ -459,7 +507,9 @@ class HomeScreen extends StatelessWidget {
               width: double.infinity,
               child: AppPrimaryButton(
                 label: 'Đặt ngay',
-                onPressed: () {},
+                onPressed: () {
+                  context.push('${OrderPaymentRouter.serviceDetail}?staffId=${staffProfile.id}');
+                },
                 padding: const EdgeInsets.symmetric(vertical: 12),
               ),
             ),
@@ -563,7 +613,7 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildCustomerReviews() {
+  Widget _buildCustomerReviews(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
@@ -580,13 +630,13 @@ class HomeScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           // Reviews List
-          ...List.generate(3, (index) => _buildReviewCard(index)),
+          ...List.generate(3, (index) => _buildReviewCard(index, context)),
         ],
       ),
     );
   }
 
-  Widget _buildReviewCard(int index) {
+  Widget _buildReviewCard(int index, BuildContext context) {
     final reviews = [
       {
         'name': 'Anh Minh',
@@ -672,7 +722,7 @@ class HomeScreen extends StatelessWidget {
             width: 80,
             child: AppPrimaryButton(
               label: 'Đặt ngay',
-              onPressed: () {},
+              onPressed: () { context.push(OrderPaymentRouter.serviceDetail);},
               padding: const EdgeInsets.symmetric(vertical: 8),
             ),
           ),

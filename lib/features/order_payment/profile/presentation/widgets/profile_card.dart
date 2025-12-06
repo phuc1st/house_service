@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
-import '../../data/models/profile.dart';
 
 class ProfileCard extends StatelessWidget {
   const ProfileCard({
     super.key,
-    required this.profile,
+    required this.staffProfile,
   });
 
-  final Profile profile;
+  final dynamic staffProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -42,26 +41,34 @@ class ProfileCard extends StatelessWidget {
                   ),
                 ),
                 child: ClipOval(
-                  child: Image.asset(
-                    profile.avatarImage,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        color: Colors.grey.shade200,
-                        child: const Icon(
-                          Icons.person,
-                          size: 40,
-                          color: Colors.grey,
+                  child: staffProfile.avatarUrl.isNotEmpty
+                      ? Image.network(
+                          staffProfile.avatarUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              color: Colors.grey.shade200,
+                              child: const Icon(
+                                Icons.person,
+                                size: 40,
+                                color: Colors.grey,
+                              ),
+                            );
+                          },
+                        )
+                      : Container(
+                          color: Colors.grey.shade200,
+                          child: const Icon(
+                            Icons.person,
+                            size: 40,
+                            color: Colors.grey,
+                          ),
                         ),
-                      );
-                    },
-                  ),
                 ),
               ),
               const SizedBox(height: 8),
-              // Availability badge
-              if (profile.isAvailable)
-                Container(
+              // Availability badge (Always show for staff)
+              Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
                     vertical: 4,
@@ -89,7 +96,7 @@ class ProfileCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  profile.name,
+                  staffProfile.name,
                   style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
@@ -98,7 +105,7 @@ class ProfileCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  profile.occupation,
+                  staffProfile.occupation.isNotEmpty ? staffProfile.occupation : 'Nhân viên',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.normal,
@@ -107,7 +114,7 @@ class ProfileCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  profile.hourlyRate,
+                  '${staffProfile.basicPricePerHour} / Giờ',
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -124,7 +131,7 @@ class ProfileCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      '${profile.rating}/5',
+                      '${staffProfile.averageRating.toStringAsFixed(1)}/5',
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -133,7 +140,7 @@ class ProfileCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      '(${profile.jobCount} việc)',
+                      '(${staffProfile.completedOrders} việc)',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.normal,

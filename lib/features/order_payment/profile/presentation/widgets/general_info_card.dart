@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
-import '../../data/models/profile.dart';
 
 class GeneralInfoCard extends StatelessWidget {
   const GeneralInfoCard({
     super.key,
-    required this.profile,
+    required this.staffProfile,
   });
 
-  final Profile profile;
+  final dynamic staffProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -38,23 +37,24 @@ class GeneralInfoCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           // Experience
+          if (staffProfile.startDate.isNotEmpty)
+            _buildInfoRow(
+              icon: Icons.work_outline,
+              text: _calculateExperience(staffProfile.startDate),
+            ),
+          if (staffProfile.startDate.isNotEmpty) const SizedBox(height: 12),
+          // Verified
           _buildInfoRow(
-            icon: Icons.work_outline,
-            text: profile.experience,
+            icon: Icons.verified,
+            text: 'Đã xác minh',
           ),
           const SizedBox(height: 12),
-          // Verified
-          if (profile.isVerified)
-            _buildInfoRow(
-              icon: Icons.verified,
-              text: 'Đã xác minh',
-            ),
-          if (profile.isVerified) const SizedBox(height: 12),
           // Service area
-          _buildInfoRow(
-            icon: Icons.location_on,
-            text: 'Khu vực : ${profile.serviceArea}',
-          ),
+          if (staffProfile.address.isNotEmpty)
+            _buildInfoRow(
+              icon: Icons.location_on,
+              text: 'Khu vực : ${staffProfile.address}',
+            ),
         ],
       ),
     );
@@ -92,6 +92,24 @@ class GeneralInfoCard extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  String _calculateExperience(String startDate) {
+    try {
+      final start = DateTime.parse(startDate);
+      final now = DateTime.now();
+      final years = now.year - start.year;
+      if (years > 0) {
+        return '$years năm kinh nghiệm';
+      }
+      final months = now.month - start.month + (12 * (now.year - start.year));
+      if (months > 0) {
+        return '$months tháng kinh nghiệm';
+      }
+      return 'Mới bắt đầu';
+    } catch (e) {
+      return 'Kinh nghiệm chưa rõ';
+    }
   }
 }
 

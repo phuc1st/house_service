@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:project/features/order_payment/order_payment_router.dart';
-import '../../data/models/search_result.dart';
+import 'package:project/features/staff/staff_profile/data/models/staff_profile.dart';
 
 class SearchResultCard extends StatelessWidget {
   const SearchResultCard({
     super.key,
-    required this.result,
+    required this.profile,
     this.onViewProfile,
     this.onViewDetails,
   });
 
-  final SearchResult result;
+  final StaffProfileModel profile;
   final VoidCallback? onViewProfile;
   final VoidCallback? onViewDetails;
 
@@ -41,36 +41,38 @@ class SearchResultCard extends StatelessWidget {
                 CircleAvatar(
                   radius: 40,
                   backgroundColor: Colors.grey.shade200,
-                  backgroundImage: result.imageUrl.isNotEmpty
-                      ? NetworkImage(result.imageUrl)
-                      : AssetImage(_getDefaultAvatar(result.id)) as ImageProvider,
+                  backgroundImage: profile.avatarUrl.isNotEmpty
+                      ? NetworkImage(profile.avatarUrl)
+                      : null,
+                  child: profile.avatarUrl.isEmpty
+                      ? const Icon(Icons.person, size: 40, color: Colors.grey)
+                      : null,
                 ),
-                // Available Tag
-                if (result.isAvailable)
-                  Positioned(
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
+                // Available Tag (Always show for staff)
+                Positioned(
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF8DF),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Text(
+                      'Đang sẵn sàng',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFFFFAA3C),
                       ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFF8DF),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Text(
-                        'Đang sẵn sàng',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w500,
-                          color: Color(0xFFFFAA3C),
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
+                      textAlign: TextAlign.center,
                     ),
                   ),
+                ),
               ],
             ),
             const SizedBox(width: 16),
@@ -81,7 +83,7 @@ class SearchResultCard extends StatelessWidget {
                 children: [
                   // Provider Name
                   Text(
-                    result.providerName,
+                    profile.name,
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
@@ -89,9 +91,9 @@ class SearchResultCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  // Service Name
+                  // Service Name (Occupation)
                   Text(
-                    result.serviceName,
+                    profile.occupation.isNotEmpty ? profile.occupation : 'Nhân viên',
                     style: TextStyle(
                       fontSize: 14,
                       color: Colors.grey.shade700,
@@ -100,7 +102,7 @@ class SearchResultCard extends StatelessWidget {
                   const SizedBox(height: 8),
                   // Price
                   Text(
-                    '${_formatPrice(result.pricePerHour)} / Giờ',
+                    '${profile.basicPricePerHour} / Giờ',
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
@@ -118,7 +120,7 @@ class SearchResultCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        '${result.rating.toStringAsFixed(1)}/5',
+                        '${profile.averageRating.toStringAsFixed(1)}/5',
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
@@ -127,7 +129,7 @@ class SearchResultCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        '(${result.jobCount} việc)',
+                        '(${profile.completedOrders} việc)',
                         style: TextStyle(
                           fontSize: 12,
                           color: Colors.grey.shade600,
@@ -137,22 +139,27 @@ class SearchResultCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   // Experience and Verified
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.calendar_today,
-                        size: 14,
-                        color: Colors.grey.shade600,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${result.experienceYears} năm kinh nghiệm',
-                        style: TextStyle(
-                          fontSize: 12,
+                  if (profile.startDate.isNotEmpty)
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.calendar_today,
+                          size: 14,
                           color: Colors.grey.shade600,
                         ),
-                      ),
-                      const SizedBox(width: 16),
+                        const SizedBox(width: 4),
+                        Text(
+                          _calculateExperience(profile.startDate),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey.shade600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
                       Icon(
                         Icons.check_circle,
                         size: 14,
@@ -176,7 +183,7 @@ class SearchResultCard extends StatelessWidget {
                         child: OutlinedButton(
                           onPressed: onViewProfile ??
                               () {
-                                context.push(OrderPaymentRouter.profile);
+                                context.push('${OrderPaymentRouter.profile}?staffId=${profile.id}');
                               },
                           style: OutlinedButton.styleFrom(
                             side: const BorderSide(
@@ -203,7 +210,7 @@ class SearchResultCard extends StatelessWidget {
                         child: OutlinedButton(
                           onPressed: onViewDetails ??
                               () {
-                                context.push(OrderPaymentRouter.serviceDetail);
+                                context.push('${OrderPaymentRouter.serviceDetail}?staffId=${profile.id}');
                               },
                           style: OutlinedButton.styleFrom(
                             side: const BorderSide(
@@ -236,20 +243,21 @@ class SearchResultCard extends StatelessWidget {
     );
   }
 
-  String _formatPrice(double price) {
-    if (price >= 1000000) {
-      return '${(price / 1000000).toStringAsFixed(1)}M';
-    } else if (price >= 1000) {
-      return '${(price / 1000).toStringAsFixed(0)}K';
+  String _calculateExperience(String startDate) {
+    try {
+      final start = DateTime.parse(startDate);
+      final now = DateTime.now();
+      final years = now.year - start.year;
+      if (years > 0) {
+        return '$years năm kinh nghiệm';
+      }
+      final months = now.month - start.month + (12 * (now.year - start.year));
+      if (months > 0) {
+        return '$months tháng kinh nghiệm';
+      }
+      return 'Mới bắt đầu';
+    } catch (e) {
+      return 'Kinh nghiệm chưa rõ';
     }
-    return price.toStringAsFixed(0);
-  }
-
-  String _getDefaultAvatar(String id) {
-    // Alternate between two avatars based on id
-    final index = int.tryParse(id) ?? 0;
-    return index.isEven
-        ? 'images/home/avatar.png'
-        : 'images/home/avatar-2.png';
   }
 }

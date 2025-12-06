@@ -51,19 +51,25 @@ class OrderPaymentRouter {
       path: bookingDetail,
       name: 'booking-detail',
       builder: (context, state) {
-        final roomId = state.uri.queryParameters['roomId'] ?? '';
-        return BookingDetailScreen(roomId: roomId);
+        final staffId = state.uri.queryParameters['staffId'];
+        return BookingDetailScreen(staffId: staffId);
       },
     ),
     GoRoute(
       path: profile,
       name: 'profile',
-      builder: (context, state) => const ProfileScreen(),
+      builder: (context, state) {
+        final staffId = state.uri.queryParameters['staffId'];
+        return ProfileScreen(staffId: staffId);
+      },
     ),
     GoRoute(
       path: serviceDetail,
       name: 'service-detail',
-      builder: (context, state) => const ServiceDetailScreen(),
+      builder: (context, state) {
+        final staffId = state.uri.queryParameters['staffId'];
+        return ServiceDetailScreen(staffId: staffId);
+      },
     ),
     GoRoute(
       path: serviceWaiting,
@@ -83,22 +89,34 @@ class OrderPaymentRouter {
     GoRoute(
       path: orderConfirmation,
       name: 'order-confirmation',
-      builder: (context, state) => const OrderConfirmationScreen(),
+      builder: (context, state) {
+        final bookingId = state.uri.queryParameters['bookingId'];
+        return OrderConfirmationScreen(bookingId: bookingId);
+      },
     ),
     GoRoute(
       path: paymentMethod,
       name: 'payment-method',
-      builder: (context, state) => const PaymentMethodScreen(),
+      builder: (context, state) {
+        final bookingId = state.uri.queryParameters['bookingId'];
+        return PaymentMethodScreen(bookingId: bookingId);
+      },
     ),
     GoRoute(
       path: paymentSuccess,
       name: 'payment-success',
-      builder: (context, state) => const PaymentSuccessScreen(),
+      builder: (context, state) {
+        final bookingId = state.uri.queryParameters['bookingId'];
+        return PaymentSuccessScreen(bookingId: bookingId);
+      },
     ),
     GoRoute(
       path: orderDetails,
       name: 'order-details',
-      builder: (context, state) => const OrderDetailsScreen(),
+      builder: (context, state) {
+        final bookingId = state.uri.queryParameters['bookingId'];
+        return OrderDetailsScreen(bookingId: bookingId);
+      },
     ),
     GoRoute(
       path: cleaningService,

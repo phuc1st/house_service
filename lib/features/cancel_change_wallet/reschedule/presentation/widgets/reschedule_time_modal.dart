@@ -4,16 +4,16 @@ class RescheduleTimeModal extends StatefulWidget {
   const RescheduleTimeModal({
     super.key,
     required this.initialStartTime,
-    required this.initialEndTime,
+    required this.initialDuration,
     required this.selectedDate,
     required this.onTimeConfirmed,
     this.onCancel,
   });
 
   final TimeOfDay initialStartTime;
-  final TimeOfDay initialEndTime;
+  final int initialDuration; // in hours
   final DateTime selectedDate;
-  final Function(TimeOfDay startTime, TimeOfDay endTime) onTimeConfirmed;
+  final Function(TimeOfDay startTime, int duration) onTimeConfirmed;
   final VoidCallback? onCancel;
 
   @override
@@ -22,13 +22,13 @@ class RescheduleTimeModal extends StatefulWidget {
 
 class _RescheduleTimeModalState extends State<RescheduleTimeModal> {
   late TimeOfDay _startTime;
-  late TimeOfDay _endTime;
+  late int _duration;
 
   @override
   void initState() {
     super.initState();
     _startTime = widget.initialStartTime;
-    _endTime = widget.initialEndTime;
+    _duration = widget.initialDuration;
   }
 
   Future<void> _selectStartTime() async {
@@ -53,24 +53,16 @@ class _RescheduleTimeModalState extends State<RescheduleTimeModal> {
     }
   }
 
-  Future<void> _selectEndTime() async {
-    final TimeOfDay? picked = await showTimePicker(
-      context: context,
-      initialTime: _endTime,
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: Color(0xFFB23D0A),
-            ),
-          ),
-          child: child!,
-        );
-      },
-    );
-    if (picked != null) {
+  void _incrementDuration() {
+    setState(() {
+      _duration++;
+    });
+  }
+
+  void _decrementDuration() {
+    if (_duration > 1) {
       setState(() {
-        _endTime = picked;
+        _duration--;
       });
     }
   }
@@ -80,6 +72,15 @@ class _RescheduleTimeModalState extends State<RescheduleTimeModal> {
     final minute = time.minute.toString().padLeft(2, '0');
     final period = time.period == DayPeriod.am ? 'am' : 'pm';
     return '$hour:$minute $period';
+  }
+
+  String _calculateEndTime() {
+    final startMinutes = _startTime.hour * 60 + _startTime.minute;
+    final endMinutes = startMinutes + (_duration * 60);
+    final endHour = (endMinutes ~/ 60) % 24;
+    final endMinute = endMinutes % 60;
+    final endTime = TimeOfDay(hour: endHour, minute: endMinute);
+    return _formatTime(endTime);
   }
 
   @override
@@ -156,7 +157,7 @@ class _RescheduleTimeModalState extends State<RescheduleTimeModal> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Start Time',
+                  'Giờ bắt đầu',
                   style: TextStyle(
                     fontSize: 14,
                     color: Colors.grey.shade600,
@@ -199,12 +200,12 @@ class _RescheduleTimeModalState extends State<RescheduleTimeModal> {
               ],
             ),
             const SizedBox(height: 20),
-            // End Time Section
+            // Duration Section
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'End Time',
+                  'Thời lượng',
                   style: TextStyle(
                     fontSize: 14,
                     color: Colors.grey.shade600,
@@ -212,36 +213,49 @@ class _RescheduleTimeModalState extends State<RescheduleTimeModal> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                InkWell(
-                  onTap: _selectEndTime,
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: Colors.grey.shade300,
-                        width: 1,
-                      ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: Colors.grey.shade300,
+                      width: 1,
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          _formatTime(_endTime),
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.black87,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.remove_circle_outline),
+                            onPressed: _decrementDuration,
+                            color: _duration > 1 ? const Color(0xFFB23D0A) : Colors.grey,
                           ),
-                        ),
-                        Icon(
-                          Icons.arrow_drop_down,
+                          Text(
+                            '$_duration giờ',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.black87,
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.add_circle_outline),
+                            onPressed: _incrementDuration,
+                            color: const Color(0xFFB23D0A),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        'Kết thúc: ${_calculateEndTime()}',
+                        style: TextStyle(
+                          fontSize: 14,
                           color: Colors.grey.shade600,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -252,7 +266,7 @@ class _RescheduleTimeModalState extends State<RescheduleTimeModal> {
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: () {
-                  widget.onTimeConfirmed(_startTime, _endTime);
+                  widget.onTimeConfirmed(_startTime, _duration);
                   Navigator.of(context).pop();
                 },
                 style: ElevatedButton.styleFrom(
@@ -278,4 +292,3 @@ class _RescheduleTimeModalState extends State<RescheduleTimeModal> {
     );
   }
 }
-

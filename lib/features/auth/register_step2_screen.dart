@@ -1,17 +1,68 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:project/shared/routing/app_router.dart';
 import 'package:project/shared/widgets/app_primary_button.dart';
+import 'data/models/registration_data.dart';
+import 'presentation/providers/auth_provider.dart';
 
-class RegisterStep2Screen extends StatelessWidget {
-  const RegisterStep2Screen({super.key});
+class RegisterStep2Screen extends ConsumerStatefulWidget {
+  final Object? registrationData;
+
+  const RegisterStep2Screen({super.key, this.registrationData});
+
+  @override
+  ConsumerState<RegisterStep2Screen> createState() => _RegisterStep2ScreenState();
+}
+
+class _RegisterStep2ScreenState extends ConsumerState<RegisterStep2Screen> {
+  late final TextEditingController passwordController;
+  late final TextEditingController confirmPasswordController;
+  late final ValueNotifier<bool> obscurePassword;
+  late final ValueNotifier<bool> obscureConfirmPassword;
+
+  @override
+  void initState() {
+    super.initState();
+    passwordController = TextEditingController();
+    confirmPasswordController = TextEditingController();
+    obscurePassword = ValueNotifier<bool>(true);
+    obscureConfirmPassword = ValueNotifier<bool>(true);
+  }
+
+  @override
+  void dispose() {
+    passwordController.dispose();
+    confirmPasswordController.dispose();
+    obscurePassword.dispose();
+    obscureConfirmPassword.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final passwordController = TextEditingController();
-    final confirmPasswordController = TextEditingController();
-    final obscurePassword = ValueNotifier<bool>(true);
-    final obscureConfirmPassword = ValueNotifier<bool>(true);
+    final registerState = ref.watch(registerUserProvider);
+
+    // Listen for state changes
+    ref.listen<RegisterState>(
+      registerUserProvider,
+      (previous, next) {
+        if (next.data != null && !next.isLoading) {
+          // Success
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Đăng ký thành công!')),
+          );
+          context.go(AppRouter.login);
+        }
+
+        if (next.error != null && !next.isLoading) {
+          // Error
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Lỗi: ${next.error}')),
+          );
+        }
+      },
+    );
 
     return Scaffold(
       body: Container(
@@ -204,9 +255,60 @@ class RegisterStep2Screen extends StatelessWidget {
                           SizedBox(
                             width: double.infinity,
                             child: ElevatedButton(
-                              onPressed: () {
-                                context.go(AppRouter.verifyOtp);
-                              },
+                              onPressed: registerState.isLoading
+                                  ? null
+                                  : () async {
+                                      // Validate passwords
+                                      if (passwordController.text.isEmpty ||
+                                          confirmPasswordController.text.isEmpty) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(
+                                            content: Text('Vui lòng nhập mật khẩu'),
+                                          ),
+                                        );
+                                        return;
+                                      }
+
+                                      if (passwordController.text !=
+                                          confirmPasswordController.text) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(
+                                            content: Text('Mật khẩu không khớp'),
+                                          ),
+                                        );
+                                        return;
+                                      }
+
+                                      if (passwordController.text.length < 6) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(
+                                            content: Text('Mật khẩu phải có ít nhất 6 ký tự'),
+                                          ),
+                                        );
+                                        return;
+                                      }
+
+                                      // Get registration data from step 1
+                                      final regData = widget.registrationData;
+                                      if (regData == null || regData is! RegistrationData) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(
+                                            content: Text('Dữ liệu đăng ký không hợp lệ'),
+                                          ),
+                                        );
+                                        return;
+                                      }
+
+                                      // Call Register API
+                                      await ref.read(registerUserProvider.notifier).submit(
+                                            name: regData.name,
+                                            email: regData.email,
+                                            phone: regData.phone,
+                                            gender: regData.gender,
+                                            password: passwordController.text,
+                                            role: regData.role,
+                                          );
+                                    },
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.white,
                                 foregroundColor: const Color(0xFFB23D0A),
@@ -219,7 +321,18 @@ class RegisterStep2Screen extends StatelessWidget {
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              child: const Text('Hoàn Thành'),
+                              child: registerState.isLoading
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        valueColor: AlwaysStoppedAnimation<Color>(
+                                          Color(0xFFB23D0A),
+                                        ),
+                                      ),
+                                    )
+                                  : const Text('Hoàn Thành'),
                             ),
                           ),
                         ],

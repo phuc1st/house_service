@@ -7,7 +7,7 @@ class ContactSection extends StatelessWidget {
     required this.profile,
   });
 
-  final StaffProfile profile;
+  final StaffProfileModel profile;
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +66,9 @@ class ContactSection extends StatelessWidget {
     );
   }
 }
+
+
+
 
 
 
